@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "249833517025",
+    "project_id": "staymate-uet",
+    "storage_bucket": "staymate-uet.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:249833517025:android:a9473865c2f56dea686ca0",
+        "android_client_info": {
+          "package_name": "com.example.staymate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeGUz_o_eCgLhXQciKG7WdCBj5xUb2fBc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/booking_store.dart';
+import '../services/booking_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_button.dart';
 
@@ -20,6 +21,7 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
   final _conciergeController = TextEditingController();
   late DateTime _checkInDate;
   int _nights = 1;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -55,25 +57,51 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
     }
   }
 
-  void _confirmBooking() {
+  Future<void> _confirmBooking() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting) return;
+
+    setState(() => _isSubmitting = true);
     final note = _conciergeController.text.trim();
-    final booking = BookingRecord(
-      bookingId: DateTime.now().microsecondsSinceEpoch.toString(),
-      room: widget.room,
-      guestName: _guestNameController.text.trim(),
-      phone: _phoneController.text.trim(),
-      checkInDate: _checkInDate,
-      nights: _nights,
-      totalAmount: widget.room.pricePerNight * _nights,
-      conciergeNote: note,
-    );
-    BookingStore.addBooking(booking);
-    if (note.isNotEmpty) BookingStore.addConciergeRequest(note);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Booking confirmed successfully.')),
-    );
-    Navigator.pushNamed(context, '/my-bookings');
+    try {
+      final result = await BookingService.createBooking(
+        roomName: widget.room.name,
+        guestName: _guestNameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        checkInDate: _dateLabel(_checkInDate),
+        nights: _nights,
+        totalAmount: widget.room.pricePerNight * _nights,
+        specialRequest: note,
+      );
+      if (!mounted) return;
+
+      BookingStore.addBooking(BookingRecord(
+        bookingId: result.bookingId,
+        room: widget.room,
+        guestName: _guestNameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        checkInDate: _checkInDate,
+        nights: _nights,
+        totalAmount: widget.room.pricePerNight * _nights,
+        conciergeNote: note,
+      ));
+      if (note.isNotEmpty) BookingStore.addConciergeRequest(note);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booking confirmed: ${result.bookingId}')),
+      );
+      Navigator.pushNamed(context, '/my-bookings');
+    } catch (error) {
+      if (!mounted) return;
+      final message = error.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -279,7 +307,11 @@ class _RoomDetailsScreenState extends State<RoomDetailsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              CustomButton(text: 'Confirm Booking', onPressed: _confirmBooking),
+              CustomButton(
+                text: 'Confirm Booking',
+                onPressed: _isSubmitting ? null : _confirmBooking,
+                isLoading: _isSubmitting,
+              ),
             ],
           ),
         ),
